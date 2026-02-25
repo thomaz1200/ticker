@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOS Nieuws Ticker Strip</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: transparent;
+    width: 1920px;
+    height: 80px;
+    overflow: hidden;
+    font-family: 'Outfit', sans-serif;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+  }
+
+  .ticker-bar {
+    width: 100%;
+    height: 80px;
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(180deg, #111113 0%, #0A0A0C 100%);
+    border-top: 2px solid rgba(232, 93, 26, 0.6);
+    position: relative;
+  }
+
+  .ticker-bar::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 0; right: 0;
+    height: 8px;
+    background: linear-gradient(180deg, transparent, rgba(232, 93, 26, 0.15));
+    pointer-events: none;
+  }
+
+  .logo-block {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 28px;
+    background: linear-gradient(135deg, #E85D1A 0%, #D14E10 100%);
+    position: relative;
+    z-index: 5;
+    flex-shrink: 0;
+  }
+
+  .logo-block::after {
+    content: '';
+    position: absolute;
+    right: -24px;
+    top: 0;
+    height: 100%;
+    width: 24px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.5), transparent);
+    z-index: 4;
+  }
+
+  .nos-text {
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: 4px;
+    color: white;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    background: white;
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .slide-block {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    height: 80px;
+  }
+
+  .slide-panel {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform, opacity;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+  }
+
+  .slide-panel.visible {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+
+  .slide-panel.hidden-above {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  .slide-panel.hidden-below {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  .info-block {
+    width: 160px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .info-block .slide-panel {
+    flex-direction: column;
+  }
+
+  .clock-time {
+    font-weight: 700;
+    font-size: 26px;
+    color: #F0F0EA;
+    letter-spacing: 1px;
+    line-height: 1.2;
+  }
+
+  .clock-date {
+    font-weight: 400;
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .weather-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.2;
+  }
+
+  .weather-icon {
+    width: 24px;
+    height: 24px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .weather-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .weather-temp {
+    font-weight: 700;
+    font-size: 26px;
+    color: #F0F0EA;
+    letter-spacing: 0.5px;
+  }
+
+  .weather-desc {
+    font-weight: 400;
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 2px;
+  }
+
+  .weather-location {
+    font-weight: 500;
+    font-size: 10px;
+    color: rgba(255,255,255,0.2);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .news-block {
+    flex: 1 1 auto;
+  }
+
+  .news-block .slide-panel {
+    justify-content: flex-start;
+    padding: 0 0 0 24px;
+  }
+
+  .news-thumb {
+    width: 100px;
+    height: 62px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .news-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .news-thumb-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: rgba(255,255,255,0.15);
+    background: linear-gradient(135deg, rgba(232,93,26,0.1), rgba(42,127,255,0.05));
+  }
+
+  .news-info {
+    flex: 1;
+    min-width: 0;
+    padding: 0 24px 0 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .news-counter {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #E85D1A;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .news-counter::before {
+    content: '●';
+    font-size: 6px;
+  }
+
+  .news-title {
+    font-weight: 600;
+    font-size: 17px;
+    color: #EEEEE8;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .news-time {
+    font-size: 11px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.25);
+    margin-top: 2px;
+  }
+
+  .sep {
+    width: 1px;
+    align-self: stretch;
+    background: rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+
+  .nowplaying-block {
+    width: 380px;
+    height: 80px;
+    flex-shrink: 0;
+    border-left: 1px solid rgba(255,255,255,0.08);
+    position: relative;
+    overflow: hidden;
+    background: #0A0A0C;
+  }
+
+  .nowplaying-scaler {
+    width: 800px;
+    height: 200px;
+    transform: scale(0.4);
+    transform-origin: top left;
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: #0A0A0C;
+  }
+
+  .nowplaying-scaler iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: #0A0A0C;
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker-bar" id="tickerBar">
+
+  <div class="logo-block">
+    <span class="nos-text">NOS</span>
+    <span class="live-dot"></span>
+  </div>
+
+  <div class="slide-block info-block" id="infoBlock">
+    <div class="slide-panel visible" id="panelClock">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+    <div class="slide-panel hidden-below" id="panelWeather">
+      <div class="weather-row">
+        <span class="weather-icon" id="wIcon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFB800" stroke-width="2"><circle cx="12" cy="12" r="5"/></svg></span>
+        <span class="weather-temp" id="wTemp">--°</span>
+      </div>
+      <div class="weather-desc" id="wDesc"></div>
+      <div class="weather-location">Zwolle</div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="slide-block news-block" id="newsBlock">
+    <div class="slide-panel visible" id="newsA">
+      <div class="news-thumb" id="thumbA">
+        <div class="news-thumb-placeholder">📰</div>
+      </div>
+      <div class="news-info">
+        <div class="news-counter" id="counterA">Laden...</div>
+        <div class="news-title" id="titleA">NOS Nieuws wordt opgehaald...</div>
+        <div class="news-time" id="timeA"></div>
+      </div>
+    </div>
+    <div class="slide-panel hidden-below" id="newsB">
+      <div class="news-thumb" id="thumbB">
+        <div class="news-thumb-placeholder">📰</div>
+      </div>
+      <div class="news-info">
+        <div class="news-counter" id="counterB"></div>
+        <div class="news-title" id="titleB"></div>
+        <div class="news-time" id="timeB"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="nowplaying-block" id="npBlock">
+    <div class="nowplaying-scaler" id="npScaler">
+      <iframe id="npIframe" src="https://beta.nowplaying.site/HvbaiOSqF7kCdhO0" allow="autoplay; encrypted-media" scrolling="no"></iframe>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══ CONFIG ═══
+var NOS_FEED = 'https://feeds.nos.nl/nosnieuwsalgemeen';
+var WEATHER_URL = 'https://api.open-meteo.com/v1/forecast?latitude=52.5168&longitude=6.0830&current=temperature_2m,weather_code&timezone=Europe%2FAmsterdam';
+
+// Grote lijst CORS proxies met rotatie — als eentje faalt, probeert hij de volgende
+// en onthoudt welke het laatst werkte
+var CORS_PROXIES = [
+  function(u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+  function(u) { return 'https://corsproxy.io/?' + encodeURIComponent(u); },
+  function(u) { return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u); },
+  function(u) { return 'https://corsproxy.org/?' + encodeURIComponent(u); },
+  function(u) { return 'https://thingproxy.freeboard.io/fetch/' + encodeURIComponent(u); },
+  function(u) { return 'https://api.cors.lol/?url=' + encodeURIComponent(u); },
+  function(u) { return 'https://crossorigin.me/' + u; },
+  function(u) { return 'https://cors-proxy.htmldriven.com/?url=' + encodeURIComponent(u); }
+];
+var lastWorkingProxy = 0; // onthoudt welke proxy laatst werkte
+
+var NEWS_CYCLE_MS = 5000;
+var WEATHER_EVERY_N = 4;
+
+// ═══ STATE ═══
+var newsItems = [];
+var newsIdx = 0;
+var showClock = true;
+var weatherOK = false;
+var useNewsA = true;
+var cycleCount = 0;
+
+// ═══ WEATHER CODES with SVG icons ═══
+var svgSun = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFB800" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+var svgPartSun = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2"><circle cx="10" cy="8" r="4" stroke="#FFB800"/><line x1="10" y1="1" x2="10" y2="2.5" stroke="#FFB800"/><line x1="4" y1="4" x2="5" y2="5" stroke="#FFB800"/><line x1="2" y1="8" x2="3.5" y2="8" stroke="#FFB800"/><line x1="16" y1="4" x2="15" y2="5" stroke="#FFB800"/><line x1="18" y1="8" x2="16.5" y2="8" stroke="#FFB800"/><path d="M6 19a4 4 0 0 1-.5-7.97 6 6 0 0 1 11.27-1.28A3.5 3.5 0 0 1 20 13.5 3.5 3.5 0 0 1 16.5 17H7" stroke="#AAB" fill="none"/></svg>';
+var svgCloud = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#AAB" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+var svgRain = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2"><path d="M16 13V4a4 4 0 0 0-8 0v1H6a4 4 0 0 0 0 8h10a3 3 0 0 0 0-6z" stroke="#AAB" fill="none"/><line x1="8" y1="19" x2="8" y2="21" stroke="#5B9BD5"/><line x1="12" y1="17" x2="12" y2="21" stroke="#5B9BD5"/><line x1="16" y1="19" x2="16" y2="21" stroke="#5B9BD5"/></svg>';
+var svgLightRain = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2"><path d="M16 13V4a4 4 0 0 0-8 0v1H6a4 4 0 0 0 0 8h10a3 3 0 0 0 0-6z" stroke="#AAB" fill="none"/><line x1="10" y1="19" x2="10" y2="21" stroke="#5B9BD5"/><line x1="14" y1="17" x2="14" y2="19" stroke="#5B9BD5"/></svg>';
+var svgSnow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2"><path d="M16 13V4a4 4 0 0 0-8 0v1H6a4 4 0 0 0 0 8h10a3 3 0 0 0 0-6z" stroke="#AAB" fill="none"/><circle cx="8" cy="19" r="1" fill="#cde"/><circle cx="12" cy="17" r="1" fill="#cde"/><circle cx="16" cy="20" r="1" fill="#cde"/></svg>';
+var svgFog = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#AAB" stroke-width="2" stroke-linecap="round"><line x1="3" y1="10" x2="21" y2="10"/><line x1="5" y1="14" x2="19" y2="14"/><line x1="7" y1="18" x2="17" y2="18"/></svg>';
+var svgThunder = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2"><path d="M16 13V4a4 4 0 0 0-8 0v1H6a4 4 0 0 0 0 8h10a3 3 0 0 0 0-6z" stroke="#AAB" fill="none"/><polyline points="13 16 11 20 15 20 12 24" stroke="#FFD700" fill="none"/></svg>';
+var svgUnknown = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#AAB" stroke-width="2"><path d="M12 22c0-2 2-3 2-5a4 4 0 1 0-8 0c0 2 2 3 2 5" /><line x1="12" y1="2" x2="12" y2="6"/></svg>';
+
+var WMO = {
+  0:[svgSun,'Onbewolkt'],1:[svgPartSun,'Licht bewolkt'],2:[svgPartSun,'Half bewolkt'],3:[svgCloud,'Bewolkt'],
+  45:[svgFog,'Mist'],48:[svgFog,'Rijpmist'],
+  51:[svgLightRain,'Lichte motregen'],53:[svgLightRain,'Motregen'],55:[svgRain,'Dichte motregen'],
+  56:[svgRain,'Aanvr. motregen'],57:[svgRain,'Aanvr. motregen'],
+  61:[svgLightRain,'Lichte regen'],63:[svgRain,'Regen'],65:[svgRain,'Zware regen'],
+  66:[svgRain,'Aanvr. regen'],67:[svgRain,'Aanvr. regen'],
+  71:[svgSnow,'Lichte sneeuw'],73:[svgSnow,'Sneeuw'],75:[svgSnow,'Zware sneeuw'],77:[svgSnow,'Sneeuwkorrels'],
+  80:[svgLightRain,'Lichte buien'],81:[svgRain,'Buien'],82:[svgThunder,'Zware buien'],
+  85:[svgSnow,'Sneeuwbuien'],86:[svgSnow,'Zware sneeuwbuien'],
+  95:[svgThunder,'Onweer'],96:[svgThunder,'Onweer + hagel'],99:[svgThunder,'Zwaar onweer']
+};
+
+// ═══ UNIVERSAL FETCH: tries direct first, then proxies (starting from last working one) ═══
+function universalFetch(url, callback) {
+  // Method 1: direct fetch (works if no CORS)
+  tryFetch(url, function(ok, text) {
+    if (ok) return callback(true, text);
+    // Method 2: CORS proxies, start from last working one
+    tryProxiesRotating(url, function(ok2, text2) {
+      if (ok2) return callback(true, text2);
+      // Method 3: XMLHttpRequest als laatste redmiddel
+      tryXHR(url, function(ok3, text3) {
+        if (ok3) return callback(true, text3);
+        // Method 4: probeer alle proxies nog een keer met cache-busting
+        var bustUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + '_t=' + Date.now();
+        tryProxiesRotating(bustUrl, function(ok4, text4) {
+          callback(ok4, text4);
+        });
+      });
+    });
+  });
+}
+
+// Probeert proxies startend bij de laatst werkende, wrapt rond
+function tryProxiesRotating(url, cb) {
+  var total = CORS_PROXIES.length;
+  var tried = 0;
+  var startIdx = lastWorkingProxy;
+
+  function tryNext(idx) {
+    if (tried >= total) return cb(false, '');
+    tried++;
+    var proxyUrl = CORS_PROXIES[idx % total](url);
+    tryFetch(proxyUrl, function(ok, text) {
+      if (ok) {
+        lastWorkingProxy = idx % total; // onthoud deze
+        return cb(true, text);
+      }
+      tryNext(idx + 1);
+    });
+  }
+
+  tryNext(startIdx);
+}
+
+function tryFetch(url, cb) {
+  try {
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 6000);
+    fetch(url, { signal: controller.signal, mode: 'cors' })
+      .then(function(r) {
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function(t) { cb(true, t); })
+      .catch(function() { clearTimeout(timer); cb(false, ''); });
+  } catch(e) {
+    cb(false, '');
+  }
+}
+
+function tryXHR(url, cb) {
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.timeout = 8000;
+    xhr.onload = function() {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        cb(true, xhr.responseText);
+      } else {
+        cb(false, '');
+      }
+    };
+    xhr.onerror = function() { cb(false, ''); };
+    xhr.ontimeout = function() { cb(false, ''); };
+    xhr.send();
+  } catch(e) {
+    cb(false, '');
+  }
+}
+
+// ═══ SLIDE HELPER ═══
+function slideSwap(outEl, inEl) {
+  outEl.className = 'slide-panel hidden-above';
+  inEl.className = 'slide-panel hidden-below';
+  setTimeout(function() {
+    inEl.className = 'slide-panel visible';
+  }, 50);
+}
+
+// ═══ WEATHER ═══
+function fetchWeather() {
+  universalFetch(WEATHER_URL, function(ok, text) {
+    if (!ok) { console.warn('Weather fetch failed'); return; }
+    try {
+      var data = JSON.parse(text);
+      if (data && data.current) {
+        var code = data.current.weather_code;
+        var temp = Math.round(data.current.temperature_2m);
+        var info = WMO[code] || ['🌡️','Onbekend'];
+        document.getElementById('wIcon').innerHTML = info[0];
+        document.getElementById('wTemp').textContent = temp + '°C';
+        document.getElementById('wDesc').textContent = info[1];
+        weatherOK = true;
+        console.log('Weather loaded: ' + temp + '°C ' + info[1]);
+      }
+    } catch(e) {
+      console.warn('Weather parse error:', e);
+    }
+  });
+}
+
+// ═══ CLOCK ═══
+function updateClock() {
+  var now = new Date();
+  var el = document.getElementById('clockTime');
+  var dateEl = document.getElementById('clockDate');
+  if (el) el.textContent = now.toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit' });
+  if (dateEl) dateEl.textContent = now.toLocaleDateString('nl-NL', { weekday:'short', day:'numeric', month:'short' });
+}
+
+// ═══ RSS PARSER ═══
+function parseRSS(xml) {
+  var doc = new DOMParser().parseFromString(xml, 'text/xml');
+  var items = doc.querySelectorAll('item');
+  var result = [];
+  for (var j = 0; j < items.length; j++) {
+    var item = items[j];
+    var desc = item.querySelector('description') ? item.querySelector('description').textContent : '';
+    var imageUrl = '';
+    var enclosure = item.querySelector('enclosure');
+    if (enclosure) {
+      var encType = enclosure.getAttribute('type') || '';
+      if (encType.indexOf('image') !== -1) {
+        imageUrl = enclosure.getAttribute('url') || '';
+      }
+    }
+    if (!imageUrl) {
+      var imgMatch = desc.match(/<img[^>]+src=["']([^"']+)["']/);
+      if (imgMatch) imageUrl = imgMatch[1];
+    }
+    result.push({
+      title: item.querySelector('title') ? item.querySelector('title').textContent : '',
+      description: desc.replace(/<[^>]*>/g, ''),
+      pubDate: item.querySelector('pubDate') ? item.querySelector('pubDate').textContent : '',
+      category: item.querySelector('category') ? item.querySelector('category').textContent : 'Nieuws',
+      image: imageUrl
+    });
+  }
+  return result;
+}
+
+function timeAgo(dateStr) {
+  try {
+    var d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
+    var min = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (min < 1) return 'zojuist';
+    if (min < 60) return min + ' min geleden';
+    var hr = Math.floor(min / 60);
+    if (hr < 24) return hr + ' uur geleden';
+    return d.toLocaleDateString('nl-NL', { day:'numeric', month:'short' });
+  } catch (e) { return ''; }
+}
+
+function setNewsSlot(slot, idx) {
+  var item = newsItems[idx];
+  if (!item) return;
+  var counter = document.getElementById('counter' + slot);
+  var title = document.getElementById('title' + slot);
+  var time = document.getElementById('time' + slot);
+  var thumb = document.getElementById('thumb' + slot);
+  if (counter) counter.textContent = (idx + 1) + ' / ' + newsItems.length + '  ·  ' + (item.category || 'Nieuws');
+  if (title) title.textContent = item.title;
+  if (time) time.textContent = timeAgo(item.pubDate);
+  if (thumb) {
+    if (item.image) {
+      thumb.innerHTML = '<img src="' + item.image + '" alt="" onerror="this.parentElement.innerHTML=\'<div class=news-thumb-placeholder>📰</div>\'">';
+    } else {
+      thumb.innerHTML = '<div class="news-thumb-placeholder">📰</div>';
+    }
+  }
+}
+
+// ═══ LOAD NEWS (with guard against overlapping calls) ═══
+var newsLoading = false;
+var lastNewsSuccess = 0;
+var failCount = 0;
+
+function loadNews() {
+  if (newsLoading) return; // prevent overlapping
+  newsLoading = true;
+  console.log('Loading NOS feed...');
+  universalFetch(NOS_FEED, function(ok, text) {
+    newsLoading = false;
+    if (!ok) {
+      failCount++;
+      console.error('NOS feed failed (attempt ' + failCount + ')');
+      return;
+    }
+    try {
+      var items = parseRSS(text);
+      if (items.length) {
+        newsItems = items;
+        newsIdx = 0;
+        setNewsSlot('A', 0);
+        lastNewsSuccess = Date.now();
+        failCount = 0;
+        console.log('NOS feed loaded: ' + items.length + ' items');
+      }
+    } catch(e) {
+      failCount++;
+      console.error('RSS parse error:', e);
+    }
+  });
+
+  // Safety: if still loading after 30s, force reset
+  setTimeout(function() {
+    if (newsLoading) {
+      console.warn('Force reset newsLoading flag');
+      newsLoading = false;
+    }
+  }, 30000);
+}
+
+// ═══ SYNCHRONIZED CYCLE ═══
+function cycle() {
+  cycleCount++;
+
+  if (weatherOK && cycleCount % WEATHER_EVERY_N === 0) {
+    var pc = document.getElementById('panelClock');
+    var pw = document.getElementById('panelWeather');
+    if (pc && pw) {
+      if (showClock) {
+        slideSwap(pc, pw);
+      } else {
+        slideSwap(pw, pc);
+      }
+      showClock = !showClock;
+    }
+  }
+
+  if (newsItems.length > 0) {
+    newsIdx = (newsIdx + 1) % newsItems.length;
+    var inSlot = useNewsA ? 'A' : 'B';
+    var outSlot = useNewsA ? 'B' : 'A';
+    setNewsSlot(inSlot, newsIdx);
+    var outEl = document.getElementById('news' + outSlot);
+    var inEl = document.getElementById('news' + inSlot);
+    if (outEl && inEl) slideSwap(outEl, inEl);
+    useNewsA = !useNewsA;
+  }
+}
+
+// ═══ AUTO-FIT NOW PLAYING ═══
+function fitNowPlaying() {
+  var block = document.getElementById('npBlock');
+  var scaler = document.getElementById('npScaler');
+  if (!block || !scaler) return;
+  var blockW = block.offsetWidth;
+  var blockH = block.offsetHeight;
+  var virtualW = 760;
+  var virtualH = 160;
+  var scaleX = blockW / virtualW;
+  var scaleY = blockH / virtualH;
+  var scale = Math.min(scaleX, scaleY);
+  scaler.style.width = virtualW + 'px';
+  scaler.style.height = virtualH + 'px';
+  scaler.style.transform = 'scale(' + scale + ')';
+  scaler.style.transformOrigin = 'top left';
+}
+
+// ═══ SMART REFRESH: adapts interval based on success/failure ═══
+function scheduleNewsRefresh() {
+  var interval;
+  if (failCount === 0) {
+    interval = 180000;  // normaal: 3 min
+  } else if (failCount < 3) {
+    interval = 30000;   // na 1-2 fails: retry na 30s
+  } else if (failCount < 6) {
+    interval = 60000;   // na 3-5 fails: retry na 1 min
+  } else {
+    interval = 300000;  // veel fails: elke 5 min
+  }
+
+  setTimeout(function() {
+    loadNews();
+    scheduleNewsRefresh();
+  }, interval);
+}
+
+// ═══ WATCHDOG: als nieuws >10 min oud is, forceer reload ═══
+function watchdog() {
+  var now = Date.now();
+  // Als meer dan 10 min geen succesvolle update
+  if (lastNewsSuccess > 0 && (now - lastNewsSuccess) > 600000) {
+    console.warn('Watchdog: news stale >10min, forcing reload');
+    newsLoading = false; // reset lock
+    loadNews();
+  }
+  // Als weer nooit geladen is, probeer opnieuw
+  if (!weatherOK) {
+    console.warn('Watchdog: weather still not loaded, retrying');
+    fetchWeather();
+  }
+}
+
+// ═══ PAGE VISIBILITY: herlaad als pagina weer zichtbaar wordt ═══
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) {
+    console.log('Page became visible, refreshing data...');
+    newsLoading = false;
+    loadNews();
+    fetchWeather();
+  }
+});
+
+// Yodeck herlaadt de pagina elke 3 uur, geen eigen reload nodig
+
+// ═══ INIT ═══
+console.log('NOS Ticker init...');
+updateClock();
+loadNews();
+fetchWeather();
+fitNowPlaying();
+
+setInterval(updateClock, 1000);
+setInterval(cycle, NEWS_CYCLE_MS);
+setInterval(fetchWeather, 600000);    // weer elke 10 min
+setInterval(watchdog, 120000);        // watchdog elke 2 min
+
+// Smart news refresh (past zich aan na failures)
+scheduleNewsRefresh();
+
+// Retry na 10s als eerste load faalt
+setTimeout(function() {
+  if (newsItems.length === 0) {
+    console.log('Retrying NOS feed (10s fallback)...');
+    loadNews();
+  }
+}, 10000);
+
+setTimeout(function() {
+  if (!weatherOK) {
+    console.log('Retrying weather (10s fallback)...');
+    fetchWeather();
+  }
+}, 10000);
+
+var npIframe = document.getElementById('npIframe');
+if (npIframe) {
+  npIframe.addEventListener('load', function() {
+    setTimeout(fitNowPlaying, 500);
+  });
+}
+</script>
+</body>
+</html>
